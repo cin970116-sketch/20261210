@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公主島集章探險 - 多人連線版</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #CFE8FA;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    #mp-status-badge {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 25;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(74, 28, 82, 0.85);
+      color: #FFF9FC;
+      font-size: 13px;
+      font-weight: 700;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(74, 28, 82, 0.2);
+    }
+
+    #stamp-hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      background: rgba(255, 249, 252, 0.92);
+      border: 2px solid #F472B6;
+      color: #5B2156;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(236, 72, 153, 0.18);
+    }
+
+    #reopen-setup-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 11px;
+      background: #F472B6;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #reopen-setup-btn:hover {
+      background: #EC4899;
+    }
+
+    /* 選名字與角色造型面板 */
+    #setup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(91, 33, 86, 0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    #setup-card {
+      width: 100%;
+      max-width: 420px;
+      background: #FFF9FC;
+      border: 3px solid #F472B6;
+      border-radius: 24px;
+      padding: 24px 22px;
+      box-shadow: 0 18px 40px rgba(74, 28, 82, 0.25);
+      color: #4A1C52;
+    }
+
+    #setup-card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      text-align: center;
+      color: #DB2777;
+    }
+
+    #setup-card p.subtitle {
+      margin: 0 0 18px;
+      font-size: 13px;
+      text-align: center;
+      color: #7E4A7B;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #nickname-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid #F9A8D4;
+      background: #FFFFFF;
+      font-size: 15px;
+      color: #4A1C52;
+      outline: none;
+    }
+    #nickname-input:focus {
+      border-color: #EC4899;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .swatch-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+    .swatch-btn.active {
+      border-color: #4A1C52;
+      transform: scale(1.1);
+    }
+
+    .pet-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pet-btn {
+      padding: 8px 6px;
+      border-radius: 12px;
+      border: 2px solid #F9A8D4;
+      background: #FFFFFF;
+      color: #4A1C52;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pet-btn.active {
+      background: #FCE7F3;
+      border-color: #EC4899;
+      color: #BE185D;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #start-game-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #F472B6, #EC4899);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(236, 72, 153, 0.35);
+    }
+    #start-game-btn:hover {
+      filter: brightness(1.04);
+    }
+
+    /* 集章數學選擇題視窗 */
+    #quiz-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(74, 28, 82, 0.42);
+    }
+    #quiz-modal.show {
+      display: flex;
+    }
+
+    #quiz-card {
+      width: 100%;
+      max-width: 380px;
+      background: #FFF9FC;
+      border: 3px solid #FF7A00;
+      border-radius: 22px;
+      padding: 22px 20px;
+      text-align: center;
+      color: #4A1C52;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+    }
+
+    #quiz-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #EA580C;
+      font-weight: 700;
+    }
+
+    #quiz-question {
+      margin: 0 0 16px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .quiz-opt-btn {
+      padding: 11px;
+      border-radius: 12px;
+      border: 2px solid #FDBA74;
+      background: #FFFFFF;
+      color: #4A1C52;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quiz-opt-btn:hover {
+      background: #FFF7ED;
+      border-color: #FF7A00;
+    }
+
+    #quiz-feedback {
+      min-height: 22px;
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cfchen58.synology.me:3443/mp.js"></script>
+</head>
+<body>
+  <div id="mp-status-badge">連線狀態：初始化中...</div>
+
+  <div id="stamp-hud">
+    <span id="stamp-count-text">已集章：0 / 5</span>
+    <button id="reopen-setup-btn" type="button">改名字/造型</button>
+  </div>
+
+  <!-- 選名字與角色設定畫面 -->
+  <div id="setup-overlay">
+    <div id="setup-card">
+      <h2>公主島集章探險</h2>
+      <p class="subtitle">先輸入名字與挑選造型，再點擊小島或橋面走動集章吧！</p>
+
+      <div class="form-group">
+        <label for="nickname-input">你的名字 / 暱稱</label>
+        <input id="nickname-input" type="text" maxlength="12" placeholder="輸入你的名字（例如：沁儀）" />
+      </div>
+
+      <div class="form-group">
+        <label>衣服顏色</label>
+        <div class="swatch-row" id="shirt-swatches">
+          <button type="button" class="swatch-btn active" data-color="0xF472B6" style="background:#F472B6;"></button>
+          <button type="button" class="swatch-btn" data-color="0x93C5FD" style="background:#93C5FD;"></button>
+          <button type="button" class="swatch-btn" data-color="0xC084FC" style="background:#C084FC;"></button>
+          <button type="button" class="swatch-btn" data-color="0xFBBF24" style="background:#FBBF24;"></button>
+          <button type="button" class="swatch-btn" data-color="0x6EE7B7" style="background:#6EE7B7;"></button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>頭髮顏色</label>
+        <div class="swatch-row" id="hair-swatches">
+          <button type="button" class="swatch-btn active" data-color="0x5D4037" style="background:#5D4037;"></button>
+          <button type="button" class="swatch-btn" data-color="0x1E293B" style="background:#1E293B;"></button>
+          <button type="button" class="swatch-btn" data-color="0xF59E0B" style="background:#F59E0B;"></button>
+          <button type="button" class="swatch-btn" data-color="0xEC4899" style="background:#EC4899;"></button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>同行寵物</label>
+        <div class="pet-row" id="pet-choices">
+          <button type="button" class="pet-btn active" data-pet="cinnamoroll">大耳狗</button>
+          <button type="button" class="pet-btn" data-pet="melody">美樂蒂</button>
+          <button type="button" class="pet-btn" data-pet="kuromi">酷洛米</button>
+          <button type="button" class="pet-btn" data-pet="pompom">布丁狗</button>
+          <button type="button" class="pet-btn" data-pet="pochacco">帕恰狗</button>
+          <button type="button" class="pet-btn" data-pet="none">不帶寵物</button>
+        </div>
+      </div>
+
+      <div class="form-group toggle-row">
+        <label><input type="checkbox" id="opt-hat" /> 戴小皇冠</label>
+        <label><input type="checkbox" id="opt-backpack" /> 背小背包</label>
+      </div>
+
+      <button id="start-game-btn" type="button">開始探險</button>
+    </div>
+  </div>
+
+  <!-- 集章答題視窗 -->
+  <div id="quiz-modal">
+    <div id="quiz-card">
+      <div id="quiz-title">集章挑戰</div>
+      <div id="quiz-question"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div id="quiz-feedback"></div>
+    </div>
+  </div>
+
+  <script src="./scene.js"></script>
+</body>
+</html>
